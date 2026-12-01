@@ -2,7 +2,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { getDb } from '../db';
+import { getDb, DATA_DIR } from '../db';
 import { logAudit, type UserSession } from '../auth';
 
 export interface DatabaseBackupRecord {
@@ -17,11 +17,15 @@ export interface DatabaseBackupRecord {
 }
 
 export class BackupService {
-  private static BACKUP_DIR = path.resolve(process.cwd(), 'data', 'backups');
+  private static BACKUP_DIR = path.join(DATA_DIR, 'backups');
 
   public static initBackupStorage(): void {
-    if (!fs.existsSync(BackupService.BACKUP_DIR)) {
-      fs.mkdirSync(BackupService.BACKUP_DIR, { recursive: true });
+    try {
+      if (!fs.existsSync(BackupService.BACKUP_DIR)) {
+        fs.mkdirSync(BackupService.BACKUP_DIR, { recursive: true });
+      }
+    } catch (err) {
+      console.warn('[BackupService] Unable to initialize backup directory:', err);
     }
 
     const db = getDb();

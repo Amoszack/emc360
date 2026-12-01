@@ -156,6 +156,23 @@ export function removeStoredToken(): void {
   localStorage.removeItem(TOKEN_KEY);
 }
 
+export function getApiBaseUrl(): string {
+  const raw = (import.meta.env.VITE_API_BASE_URL || '').trim();
+  if (!raw) return '';
+  return raw.replace(/\/+$/, '').replace(/\/api$/i, '');
+}
+
+export function resolveApiUrl(endpoint: string): string {
+  if (/^https?:\/\//i.test(endpoint)) {
+    return endpoint;
+  }
+  const normalizedPath = endpoint.startsWith('/api')
+    ? endpoint
+    : `/api${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
+  const base = getApiBaseUrl();
+  return base ? `${base}${normalizedPath}` : normalizedPath;
+}
+
 const MAX_CONCURRENT_REQUESTS = 4;
 let activeRequestCount = 0;
 const requestQueue: Array<() => void> = [];
@@ -271,7 +288,7 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
     headers['Authorization'] = `Bearer ${token}`;
   }
 
-  const url = endpoint.startsWith('/api') ? endpoint : `/api${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
+  const url = resolveApiUrl(endpoint);
   const method = (options.method || 'GET').toUpperCase();
 
   if (method === 'GET' && !options.signal) {

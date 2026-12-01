@@ -1,4 +1,4 @@
-import { db } from '../db';
+import { db, DATA_DIR } from '../db';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -151,7 +151,7 @@ let totalRequestsCounter = 0;
 const serverStartTime = Date.now();
 
 export class OperationalMonitoringService {
-  private static DB_DIR = path.resolve(process.cwd(), 'data');
+  private static DB_DIR = DATA_DIR;
   private static DB_FILE = path.join(OperationalMonitoringService.DB_DIR, 'emc360.db');
   private static WAL_FILE = path.join(OperationalMonitoringService.DB_DIR, 'emc360.db-wal');
   private static SHM_FILE = path.join(OperationalMonitoringService.DB_DIR, 'emc360.db-shm');

@@ -1,19 +1,85 @@
 import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
 import fs from 'node:fs';
+import os from 'node:os';
 
-const DB_DIR = path.resolve(process.cwd(), 'data');
-if (!fs.existsSync(DB_DIR)) {
-  fs.mkdirSync(DB_DIR, { recursive: true });
+function isServerlessReadOnlyEnv(): boolean {
+  return Boolean(
+    process.env.NETLIFY ||
+    process.env.AWS_LAMBDA_FUNCTION_NAME ||
+    process.env.LAMBDA_TASK_ROOT
+  );
 }
 
-const DB_PATH = path.join(DB_DIR, 'emc360.db');
+function isDirectoryWritable(dirPath: string): boolean {
+  try {
+    if (!fs.existsSync(dirPath)) {
+      fs.mkdirSync(dirPath, { recursive: true });
+    }
+    fs.accessSync(dirPath, fs.constants.W_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function resolveDataDir(): string {
+  const configured = process.env.EMC_DATA_DIR?.trim();
+  if (configured) {
+    const abs = path.resolve(configured);
+    if (!fs.existsSync(abs)) {
+      fs.mkdirSync(abs, { recursive: true });
+    }
+    return abs;
+  }
+
+  const bundledDataDir = path.resolve(process.cwd(), 'data');
+  if (!isServerlessReadOnlyEnv() && isDirectoryWritable(bundledDataDir)) {
+    return bundledDataDir;
+  }
+
+  // Serverless environments (e.g. Netlify Functions / AWS Lambda) mount code under read-only /var/task.
+  // Seed writable /tmp/emc360-data from bundled data/emc360.db on cold start when available.
+  const tmpDataDir = path.join(os.tmpdir(), 'emc360-data');
+  if (!fs.existsSync(tmpDataDir)) {
+    fs.mkdirSync(tmpDataDir, { recursive: true });
+  }
+
+  const tmpDbPath = path.join(tmpDataDir, 'emc360.db');
+  const bundledDbPath = path.join(bundledDataDir, 'emc360.db');
+  if (!fs.existsSync(tmpDbPath) && fs.existsSync(bundledDbPath)) {
+    try {
+      fs.copyFileSync(bundledDbPath, tmpDbPath);
+      for (const suffix of ['-wal', '-shm']) {
+        const bundledSidecar = bundledDbPath + suffix;
+        if (fs.existsSync(bundledSidecar)) {
+          fs.copyFileSync(bundledSidecar, tmpDbPath + suffix);
+        }
+      }
+    } catch (copyErr) {
+      console.warn('[EMC 360 DB] Failed to copy bundled database into tmp dir:', copyErr);
+    }
+  }
+
+  return tmpDataDir;
+}
+
+export const DATA_DIR = resolveDataDir();
+export const DB_PATH = path.join(DATA_DIR, 'emc360.db');
+
+function configureDatabasePragmas(database: DatabaseSync): void {
+  database.exec('PRAGMA foreign_keys = ON;');
+  try {
+    database.exec('PRAGMA journal_mode = WAL;');
+  } catch {
+    database.exec('PRAGMA journal_mode = DELETE;');
+  }
+}
 
 function openDatabase(): DatabaseSync {
   try {
     const database = new DatabaseSync(DB_PATH);
-    database.exec('PRAGMA foreign_keys = ON;');
-    database.exec('PRAGMA journal_mode = WAL;');
+    configureDatabasePragmas(database);
     const check = database.prepare('PRAGMA integrity_check;').get() as any;
     if (!check || Object.values(check)[0] !== 'ok') {
       throw new Error(`Database corrupted: ${check ? Object.values(check)[0] : 'null'}`);
@@ -22,22 +88,21 @@ function openDatabase(): DatabaseSync {
   } catch (err) {
     console.warn('Initial SQLite open failed, attempting automatic restore from clean backup snapshot...', err);
     try {
-      const backupDir = path.join(DB_DIR, 'backups');
+      const backupDir = path.join(DATA_DIR, 'backups');
       if (fs.existsSync(backupDir)) {
         const backups = fs.readdirSync(backupDir).filter(f => f.endsWith('.db')).sort().reverse();
         if (backups.length > 0) {
           const latestBackup = path.join(backupDir, backups[0]);
           console.log(`Self-healing: Restoring database from snapshot ${latestBackup}`);
           ['emc360.db', 'emc360.db-shm', 'emc360.db-wal'].forEach(f => {
-            const p = path.join(DB_DIR, f);
+            const p = path.join(DATA_DIR, f);
             if (fs.existsSync(p)) {
               try { fs.unlinkSync(p); } catch {}
             }
           });
           fs.copyFileSync(latestBackup, DB_PATH);
           const recovered = new DatabaseSync(DB_PATH);
-          recovered.exec('PRAGMA foreign_keys = ON;');
-          recovered.exec('PRAGMA journal_mode = WAL;');
+          configureDatabasePragmas(recovered);
           return recovered;
         }
       }
@@ -45,14 +110,13 @@ function openDatabase(): DatabaseSync {
       console.error('Snapshot restore failed, initializing fresh database:', restoreErr);
     }
     ['emc360.db', 'emc360.db-shm', 'emc360.db-wal'].forEach(f => {
-      const p = path.join(DB_DIR, f);
+      const p = path.join(DATA_DIR, f);
       if (fs.existsSync(p)) {
         try { fs.unlinkSync(p); } catch {}
       }
     });
     const fresh = new DatabaseSync(DB_PATH);
-    fresh.exec('PRAGMA foreign_keys = ON;');
-    fresh.exec('PRAGMA journal_mode = WAL;');
+    configureDatabasePragmas(fresh);
     return fresh;
   }
 }

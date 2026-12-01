@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
-import { api, getStoredToken } from '../lib/api';
+import { api, getStoredToken, resolveApiUrl } from '../lib/api';
 import { useAuth } from './AuthContext';
 import type { CountyEvent, NotificationItem } from '../types';
 
@@ -134,7 +134,7 @@ export const RealtimeProvider: React.FC<{ children: ReactNode }> = ({ children }
 
     const connectSSE = () => {
       try {
-        const streamUrl = `/api/events/stream?token=${encodeURIComponent(token)}`;
+        const streamUrl = resolveApiUrl(`/events/stream?token=${encodeURIComponent(token)}`);
         eventSource = new EventSource(streamUrl);
 
         eventSource.addEventListener('connected', () => {

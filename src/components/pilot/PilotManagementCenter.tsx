@@ -25,6 +25,9 @@ import {
   Play
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { getStoredToken, resolveApiUrl } from '../../lib/api';
+
+const apiFetch = (path: string, init?: RequestInit) => fetch(resolveApiUrl(path), init);
 import {
   PilotSettings,
   UatTestCase,
@@ -81,20 +84,20 @@ export const PilotManagementCenter: React.FC = () => {
     sentiment: 'positive' as 'positive' | 'neutral' | 'concern' | 'critical'
   });
 
-  const token = localStorage.getItem('emc_token');
+  const token = getStoredToken() || localStorage.getItem('emc_token');
 
   const fetchAllData = async () => {
     setLoading(true);
     try {
       const headers = { Authorization: `Bearer ${token}` };
       const [resSet, resUat, resDef, resTrk, resCoh, resFb, resRep] = await Promise.all([
-        fetch('/api/pilot/settings', { headers }),
-        fetch('/api/pilot/uat/cases', { headers }),
-        fetch('/api/pilot/defects', { headers }),
-        fetch('/api/pilot/training/tracks', { headers }),
-        fetch('/api/pilot/training/cohorts', { headers }),
-        fetch('/api/pilot/feedback', { headers }),
-        fetch('/api/pilot/assessment-report', { headers })
+        apiFetch('/api/pilot/settings', { headers }),
+        apiFetch('/api/pilot/uat/cases', { headers }),
+        apiFetch('/api/pilot/defects', { headers }),
+        apiFetch('/api/pilot/training/tracks', { headers }),
+        apiFetch('/api/pilot/training/cohorts', { headers }),
+        apiFetch('/api/pilot/feedback', { headers }),
+        apiFetch('/api/pilot/assessment-report', { headers })
       ]);
 
       if (resSet.ok) setSettings(await resSet.json());
@@ -120,7 +123,7 @@ export const PilotManagementCenter: React.FC = () => {
     if (!executingCase) return;
     setSubmittingExecution(true);
     try {
-      const res = await fetch(`/api/pilot/uat/cases/${executingCase.id}/execute`, {
+      const res = await apiFetch(`/api/pilot/uat/cases/${executingCase.id}/execute`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -148,7 +151,7 @@ export const PilotManagementCenter: React.FC = () => {
   const handleDefectSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await fetch('/api/pilot/defects', {
+      const res = await apiFetch('/api/pilot/defects', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -180,7 +183,7 @@ export const PilotManagementCenter: React.FC = () => {
   const handleFeedbackSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await fetch('/api/pilot/feedback', {
+      const res = await apiFetch('/api/pilot/feedback', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -207,7 +210,7 @@ export const PilotManagementCenter: React.FC = () => {
   const handleChecklistToggle = async (itemId: string, currentStatus: string) => {
     const nextStatus = currentStatus === 'verified' ? 'in_progress' : 'verified';
     try {
-      const res = await fetch(`/api/pilot/checklist/${itemId}`, {
+      const res = await apiFetch(`/api/pilot/checklist/${itemId}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',

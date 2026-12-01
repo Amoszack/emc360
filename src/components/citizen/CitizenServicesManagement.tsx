@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { api } from '../../lib/api';
+import { api, resolveApiUrl } from '../../lib/api';
 import type {
   CitizenServiceRecord,
   CitizenServiceRequestRecord,
@@ -725,7 +725,7 @@ export const CitizenServicesManagement: React.FC = () => {
 
   // CSV Export
   const handleExportCsv = () => {
-    window.location.href = '/api/citizen/export';
+    window.location.href = resolveApiUrl('/citizen/export');
   };
 
   const getPriorityBadgeClass = (priority: string) => {

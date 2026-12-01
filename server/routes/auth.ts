@@ -19,7 +19,7 @@ export const authRouter = Router();
 
 // Check system initialization state
 authRouter.get('/system/status', (req, res) => {
-  const userCountStmt = db.prepare('SELECT COUNT(*) as count FROM users');
+  const userCountStmt = db.prepare("SELECT COUNT(*) as count FROM users WHERE id != 'system-provisioner'");
   const userCount = (userCountStmt.get() as { count: number }).count;
 
   const docketCountStmt = db.prepare('SELECT COUNT(*) as count FROM dockets');
@@ -39,7 +39,7 @@ authRouter.get('/system/status', (req, res) => {
 
 // Safe first-time Administrator Provisioning
 authRouter.post('/auth/setup-admin', (req, res) => {
-  const userCountStmt = db.prepare('SELECT COUNT(*) as count FROM users');
+  const userCountStmt = db.prepare("SELECT COUNT(*) as count FROM users WHERE id != 'system-provisioner'");
   const userCount = (userCountStmt.get() as { count: number }).count;
 
   if (userCount > 0) {

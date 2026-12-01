@@ -33,7 +33,9 @@ import {
   Zap,
   Globe2,
 } from 'lucide-react';
-import { api, getStoredToken } from '../../lib/api';
+import { api, getStoredToken, resolveApiUrl } from '../../lib/api';
+
+const apiFetch = (path: string, init?: RequestInit) => fetch(resolveApiUrl(path), init);
 import {
   TelemetrySummary,
   StorageFootprint,
@@ -153,9 +155,9 @@ export function OperationalMonitoringCenter() {
     try {
       setLoading(true);
       const [telRes, storRes, tabRes] = await Promise.all([
-        fetch('/api/monitoring/telemetry', { headers }),
-        fetch('/api/monitoring/storage', { headers }),
-        fetch('/api/monitoring/tables', { headers })
+        apiFetch('/api/monitoring/telemetry', { headers }),
+        apiFetch('/api/monitoring/storage', { headers }),
+        apiFetch('/api/monitoring/tables', { headers })
       ]);
 
       if (telRes.ok) setTelemetry(await telRes.json());
@@ -178,7 +180,7 @@ export function OperationalMonitoringCenter() {
       if (logCorrelation) params.set('correlationId', logCorrelation);
       params.set('limit', '50');
 
-      const res = await fetch(`/api/monitoring/logs?${params.toString()}`, { headers });
+      const res = await apiFetch(`/api/monitoring/logs?${params.toString()}`, { headers });
       if (res.ok) {
         const data = await res.json();
         setLogs(data.logs);
@@ -196,7 +198,7 @@ export function OperationalMonitoringCenter() {
       if (incidentStatusFilter !== 'all') params.set('status', incidentStatusFilter);
       if (incidentSeverityFilter !== 'all') params.set('severity', incidentSeverityFilter);
 
-      const res = await fetch(`/api/monitoring/incidents?${params.toString()}`, { headers });
+      const res = await apiFetch(`/api/monitoring/incidents?${params.toString()}`, { headers });
       if (res.ok) {
         setIncidents(await res.json());
       }
@@ -208,7 +210,7 @@ export function OperationalMonitoringCenter() {
   // Fetch incident detail
   const loadIncidentDetail = async (id: string) => {
     try {
-      const res = await fetch(`/api/monitoring/incidents/${id}`, { headers });
+      const res = await apiFetch(`/api/monitoring/incidents/${id}`, { headers });
       if (res.ok) {
         const data = await res.json();
         setSelectedIncident(data.incident);
@@ -223,8 +225,8 @@ export function OperationalMonitoringCenter() {
   const fetchReleases = async () => {
     try {
       const [relRes, maintRes] = await Promise.all([
-        fetch('/api/monitoring/releases', { headers }),
-        fetch('/api/monitoring/maintenance-mode', { headers })
+        apiFetch('/api/monitoring/releases', { headers }),
+        apiFetch('/api/monitoring/maintenance-mode', { headers })
       ]);
       if (relRes.ok) setReleases(await relRes.json());
       if (maintRes.ok) setMaintenanceConfig(await maintRes.json());
@@ -238,7 +240,7 @@ export function OperationalMonitoringCenter() {
     try {
       const params = new URLSearchParams();
       if (proposalCategoryFilter !== 'all') params.set('category', proposalCategoryFilter);
-      const res = await fetch(`/api/monitoring/proposals?${params.toString()}`, { headers });
+      const res = await apiFetch(`/api/monitoring/proposals?${params.toString()}`, { headers });
       if (res.ok) setProposals(await res.json());
     } catch {
       showToast('Failed to load proposals', 'error');
@@ -252,7 +254,7 @@ export function OperationalMonitoringCenter() {
 
   const fetchMaintenanceConfig = async () => {
     try {
-      const res = await fetch('/api/monitoring/maintenance-mode');
+      const res = await apiFetch('/api/monitoring/maintenance-mode');
       if (res.ok) setMaintenanceConfig(await res.json());
     } catch {
       // ignore
@@ -285,7 +287,7 @@ export function OperationalMonitoringCenter() {
   const handleRunIntegrityCheck = async () => {
     setActionLoading('integrity');
     try {
-      const res = await fetch('/api/monitoring/integrity-check', {
+      const res = await apiFetch('/api/monitoring/integrity-check', {
         method: 'POST',
         headers
       });
@@ -306,7 +308,7 @@ export function OperationalMonitoringCenter() {
   const handleRunOptimize = async () => {
     setActionLoading('optimize');
     try {
-      const res = await fetch('/api/monitoring/optimize', {
+      const res = await apiFetch('/api/monitoring/optimize', {
         method: 'POST',
         headers
       });
@@ -327,7 +329,7 @@ export function OperationalMonitoringCenter() {
   const handleScanOrphans = async () => {
     setActionLoading('orphans');
     try {
-      const res = await fetch('/api/monitoring/orphans', { headers });
+      const res = await apiFetch('/api/monitoring/orphans', { headers });
       if (res.ok) {
         const data = await res.json();
         setOrphanResult(data);
@@ -351,7 +353,7 @@ export function OperationalMonitoringCenter() {
     setConfirmPurge(false);
     setActionLoading('purge');
     try {
-      const res = await fetch('/api/monitoring/logs/purge', {
+      const res = await apiFetch('/api/monitoring/logs/purge', {
         method: 'POST',
         headers,
         body: JSON.stringify({ retentionDays: 30 })
@@ -377,7 +379,7 @@ export function OperationalMonitoringCenter() {
     }
 
     try {
-      const res = await fetch('/api/monitoring/maintenance-mode', {
+      const res = await apiFetch('/api/monitoring/maintenance-mode', {
         method: 'POST',
         headers,
         body: JSON.stringify({ enabled: nextState, message: overrideMsg || maintenanceConfig.maintenanceMessage })
@@ -396,7 +398,7 @@ export function OperationalMonitoringCenter() {
   const handleCreateIncident = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await fetch('/api/monitoring/incidents', {
+      const res = await apiFetch('/api/monitoring/incidents', {
         method: 'POST',
         headers,
         body: JSON.stringify(newIncident)
@@ -425,7 +427,7 @@ export function OperationalMonitoringCenter() {
   const handleUpdateIncidentStatus = async (status: string) => {
     if (!selectedIncident) return;
     try {
-      const res = await fetch(`/api/monitoring/incidents/${selectedIncident.id}`, {
+      const res = await apiFetch(`/api/monitoring/incidents/${selectedIncident.id}`, {
         method: 'PATCH',
         headers,
         body: JSON.stringify({ status })
@@ -444,7 +446,7 @@ export function OperationalMonitoringCenter() {
     e.preventDefault();
     if (!selectedIncident || !timelineNote.trim()) return;
     try {
-      const res = await fetch(`/api/monitoring/incidents/${selectedIncident.id}/timeline`, {
+      const res = await apiFetch(`/api/monitoring/incidents/${selectedIncident.id}/timeline`, {
         method: 'POST',
         headers,
         body: JSON.stringify({ action: 'INVESTIGATION_UPDATE', notes: timelineNote.trim() })
@@ -461,7 +463,7 @@ export function OperationalMonitoringCenter() {
 
   const handleToggleChecklist = async (releaseId: string, checklistItemId: string, verified: boolean) => {
     try {
-      const res = await fetch(`/api/monitoring/releases/${releaseId}/checklist`, {
+      const res = await apiFetch(`/api/monitoring/releases/${releaseId}/checklist`, {
         method: 'PATCH',
         headers,
         body: JSON.stringify({ checklistItemId, verified: !verified })
@@ -477,7 +479,7 @@ export function OperationalMonitoringCenter() {
   const handleCreateProposal = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await fetch('/api/monitoring/proposals', {
+      const res = await apiFetch('/api/monitoring/proposals', {
         method: 'POST',
         headers,
         body: JSON.stringify(newProposal)
@@ -1396,7 +1398,7 @@ export function OperationalMonitoringCenter() {
                   rows={3}
                   defaultValue={selectedIncident.root_cause_analysis}
                   onBlur={e => {
-                    fetch(`/api/monitoring/incidents/${selectedIncident.id}`, {
+                    apiFetch(`/api/monitoring/incidents/${selectedIncident.id}`, {
                       method: 'PATCH',
                       headers,
                       body: JSON.stringify({ root_cause_analysis: e.target.value })
@@ -1413,7 +1415,7 @@ export function OperationalMonitoringCenter() {
                   rows={3}
                   defaultValue={selectedIncident.preventive_actions}
                   onBlur={e => {
-                    fetch(`/api/monitoring/incidents/${selectedIncident.id}`, {
+                    apiFetch(`/api/monitoring/incidents/${selectedIncident.id}`, {
                       method: 'PATCH',
                       headers,
                       body: JSON.stringify({ preventive_actions: e.target.value })
@@ -2013,7 +2015,7 @@ export function OperationalMonitoringCenter() {
                 type="button"
                 onClick={async () => {
                   try {
-                    const res = await fetch('/api/monitoring/releases', {
+                    const res = await apiFetch('/api/monitoring/releases', {
                       method: 'POST',
                       headers,
                       body: JSON.stringify({
@@ -2124,7 +2126,7 @@ export function OperationalMonitoringCenter() {
                       <select
                         value={p.status}
                         onChange={async e => {
-                          const res = await fetch(`/api/monitoring/proposals/${p.id}/status`, {
+                          const res = await apiFetch(`/api/monitoring/proposals/${p.id}/status`, {
                             method: 'PATCH',
                             headers,
                             body: JSON.stringify({ status: e.target.value })
