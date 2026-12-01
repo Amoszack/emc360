@@ -105,20 +105,68 @@ export function createExpressApp(): express.Express {
     next();
   });
 
-  // CORS and Security Headers (supports same-origin Netlify Functions and cross-origin external API hosting)
+  // CORS and Security Headers (strict origin allowlist; supports same-origin, Netlify, Cloud Run, and ALLOWED_ORIGINS)
+  const explicitAllowedOrigins = new Set(
+    [
+      ...(process.env.ALLOWED_ORIGINS || '').split(','),
+      process.env.APP_URL || '',
+      process.env.URL || '',
+      process.env.DEPLOY_PRIME_URL || '',
+    ]
+      .map(s => s.trim().replace(/\/+$/, ''))
+      .filter(Boolean)
+  );
+
+  const isAllowedOrigin = (origin: string | undefined, requestHost: string | undefined): boolean => {
+    if (!origin) return false;
+    try {
+      const parsed = new URL(origin);
+      const normalized = `${parsed.protocol}//${parsed.host}`;
+      if (explicitAllowedOrigins.has(normalized)) return true;
+      if (requestHost && parsed.host.toLowerCase() === requestHost.toLowerCase()) return true;
+      if (
+        process.env.NODE_ENV !== 'production' &&
+        (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
+      ) {
+        return true;
+      }
+      if (!process.env.ALLOWED_ORIGINS) {
+        if (
+          parsed.protocol === 'https:' &&
+          (parsed.hostname.endsWith('.netlify.app') ||
+            parsed.hostname.endsWith('.netlify.live') ||
+            parsed.hostname.endsWith('.run.app'))
+        ) {
+          return true;
+        }
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  };
+
   app.use((req, res, next) => {
-    const origin = req.headers.origin || '*';
-    res.setHeader('Access-Control-Allow-Origin', origin);
+    const origin = req.headers.origin;
+    const reqHost = (req.headers['x-forwarded-host'] as string) || req.headers.host;
+    const allowed = isAllowedOrigin(origin, reqHost);
+
     res.setHeader('Vary', 'Origin');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-    res.setHeader(
-      'Access-Control-Allow-Headers',
-      'Content-Type, Authorization, X-Correlation-ID, X-Requested-With, Accept, Origin'
-    );
-    res.setHeader('Access-Control-Allow-Credentials', 'true');
-    res.setHeader('Access-Control-Max-Age', '86400');
+    if (allowed && origin) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+      res.setHeader(
+        'Access-Control-Allow-Headers',
+        'Content-Type, Authorization, X-Correlation-ID, X-Requested-With, Accept, Origin'
+      );
+      res.setHeader('Access-Control-Allow-Credentials', 'true');
+      res.setHeader('Access-Control-Max-Age', '86400');
+    }
 
     if (req.method === 'OPTIONS') {
+      if (origin && !allowed) {
+        return res.status(403).json({ error: 'Origin not permitted by CORS policy' });
+      }
       return res.status(204).end();
     }
 

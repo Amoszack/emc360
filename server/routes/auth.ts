@@ -8,6 +8,7 @@ import {
   getUserById,
   logAudit,
   authenticate,
+  requireRole,
   AuthenticatedRequest,
   recordLoginAttempt,
   checkLoginRateLimit,
@@ -279,8 +280,13 @@ authRouter.get('/auth/roles', (req, res) => {
   res.json(rows);
 });
 
-// Seed authorized cadre accounts for testing and evaluation of government roles
-authRouter.post('/auth/seed-cadres', (req, res) => {
+// Seed authorized cadre accounts for testing and evaluation of government roles (restricted to sys_admin)
+authRouter.post('/auth/seed-cadres', authenticate, requireRole('sys_admin'), (req: AuthenticatedRequest, res) => {
+  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_CADRE_SEED !== 'true') {
+    return res.status(403).json({
+      error: 'Cadre evaluation seeding is disabled in production environments.',
+    });
+  }
   const defaultPassword = 'EMC360@County2026';
   const { hash, salt } = hashPassword(defaultPassword);
 

@@ -49,7 +49,7 @@ async function apiCall(path: string, token: string, options: RequestInit = {}): 
   return { status: res.status, data };
 }
 
-function createTempUser(params: {
+async function createTempUser(params: {
   id: string;
   payroll: string;
   fullName: string;
@@ -57,8 +57,9 @@ function createTempUser(params: {
   role: string;
   designation: string;
   docketId: string | null;
-}): { user: UserSession; token: string } {
-  const { hash, salt } = hashPassword('Emc360@Test2026!');
+}): Promise<{ user: UserSession; token: string }> {
+  const testPassword = 'Emc360@Test2026!';
+  const { hash, salt } = hashPassword(testPassword);
   db.prepare(`
     INSERT OR REPLACE INTO users (
       id, national_id_or_payroll, full_name, email, role, designation, docket_id,
@@ -87,7 +88,13 @@ function createTempUser(params: {
     department_id: null,
     permissions: [],
   };
-  return { user, token: generateToken(user) };
+  const loginRes = await fetch(`${BASE_URL}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: params.email, password: testPassword }),
+  });
+  const loginData = await loginRes.json().catch(() => null);
+  return { user, token: loginData?.token || generateToken(user) };
 }
 
 async function runAdvancedOpsTests() {
@@ -133,7 +140,7 @@ async function runAdvancedOpsTests() {
 
   try {
     // Provision isolated temporary test actors across required roles & dockets
-    const gov = createTempUser({
+    const gov = await createTempUser({
       id: `usr-adv-gov-${ts}`,
       payroll: `ADV/GOV/${ts}`,
       fullName: 'AdvTest Governor',
@@ -142,7 +149,7 @@ async function runAdvancedOpsTests() {
       designation: 'Governor (Test Actor)',
       docketId: null,
     });
-    const fin1 = createTempUser({
+    const fin1 = await createTempUser({
       id: `usr-adv-fin1-${ts}`,
       payroll: `ADV/FIN1/${ts}`,
       fullName: 'AdvTest Finance Officer 1',
@@ -151,7 +158,7 @@ async function runAdvancedOpsTests() {
       designation: 'Finance Officer I (Test Actor)',
       docketId: 'finance-planning',
     });
-    const fin2 = createTempUser({
+    const fin2 = await createTempUser({
       id: `usr-adv-fin2-${ts}`,
       payroll: `ADV/FIN2/${ts}`,
       fullName: 'AdvTest Chief Officer Finance',
@@ -160,7 +167,7 @@ async function runAdvancedOpsTests() {
       designation: 'Chief Officer Finance (Test Actor)',
       docketId: 'finance-planning',
     });
-    const cecmRoads = createTempUser({
+    const cecmRoads = await createTempUser({
       id: `usr-adv-roads-${ts}`,
       payroll: `ADV/RDS/${ts}`,
       fullName: 'AdvTest CECM Roads',
@@ -169,7 +176,7 @@ async function runAdvancedOpsTests() {
       designation: 'CECM Roads (Test Actor)',
       docketId: 'roads-public-works',
     });
-    const cecmHealth = createTempUser({
+    const cecmHealth = await createTempUser({
       id: `usr-adv-hlth-${ts}`,
       payroll: `ADV/HLTH/${ts}`,
       fullName: 'AdvTest CECM Health',
@@ -178,7 +185,7 @@ async function runAdvancedOpsTests() {
       designation: 'CECM Health (Test Actor)',
       docketId: 'health-services',
     });
-    const cecmAgri = createTempUser({
+    const cecmAgri = await createTempUser({
       id: `usr-adv-agri-${ts}`,
       payroll: `ADV/AGRI/${ts}`,
       fullName: 'AdvTest CECM Agriculture',
@@ -187,7 +194,7 @@ async function runAdvancedOpsTests() {
       designation: 'CECM Agriculture (Test Actor)',
       docketId: 'agriculture-livestock',
     });
-    const inspector = createTempUser({
+    const inspector = await createTempUser({
       id: `usr-adv-insp-${ts}`,
       payroll: `ADV/INSP/${ts}`,
       fullName: 'AdvTest Field Inspector',

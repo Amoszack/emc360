@@ -121,6 +121,25 @@ async function main() {
       await client.query(createTableSql);
       tablesCreated++;
 
+      // Safely evolve existing PostgreSQL tables by adding any new SQLite columns without dropping data
+      const existingColsRes = await client.query(
+        `SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $1;`,
+        [tableName]
+      );
+      const existingColSet = new Set(existingColsRes.rows.map((r: any) => r.column_name));
+      for (const col of columns) {
+        if (!existingColSet.has(col.name)) {
+          let pgType = 'TEXT';
+          const rawType = (col.type || '').toUpperCase().trim();
+          if (rawType.includes('INT')) pgType = 'BIGINT';
+          else if (rawType.includes('REAL') || rawType.includes('FLOA') || rawType.includes('DOUB')) pgType = 'DOUBLE PRECISION';
+          else if (rawType.includes('NUMERIC') || rawType.includes('DECIMAL')) pgType = 'NUMERIC(16, 2)';
+          else if (rawType.includes('BLOB')) pgType = 'BYTEA';
+          else if (rawType.includes('BOOL')) pgType = 'BOOLEAN';
+          await client.query(`ALTER TABLE "${tableName}" ADD COLUMN IF NOT EXISTS "${col.name}" ${pgType};`);
+        }
+      }
+
       // Grant permissions to application user
       try {
         await client.query(`GRANT ALL PRIVILEGES ON TABLE "${tableName}" TO "${appUser}";`);
@@ -133,33 +152,40 @@ async function main() {
       const sqliteCount = rows.length;
 
       if (rows.length > 0) {
-        // Clear existing table in PostgreSQL to ensure idempotent re-runs
-        await client.query(`TRUNCATE TABLE "${tableName}" CASCADE;`);
+        await client.query('BEGIN;');
+        try {
+          // Clear existing table in PostgreSQL atomically inside transaction
+          await client.query(`TRUNCATE TABLE "${tableName}" CASCADE;`);
 
-        const colNames = columns.map(c => c.name);
-        const quotedColNames = colNames.map(c => `"${c}"`).join(', ');
+          const colNames = columns.map(c => c.name);
+          const quotedColNames = colNames.map(c => `"${c}"`).join(', ');
 
-        // Batch insert in chunks of 50 rows
-        const CHUNK_SIZE = 50;
-        for (let i = 0; i < rows.length; i += CHUNK_SIZE) {
-          const chunk = rows.slice(i, i + CHUNK_SIZE);
-          const valueClauses: string[] = [];
-          const paramValues: any[] = [];
-          let paramCounter = 1;
+          // Batch insert in chunks of 50 rows
+          const CHUNK_SIZE = 50;
+          for (let i = 0; i < rows.length; i += CHUNK_SIZE) {
+            const chunk = rows.slice(i, i + CHUNK_SIZE);
+            const valueClauses: string[] = [];
+            const paramValues: any[] = [];
+            let paramCounter = 1;
 
-          for (const row of chunk) {
-            const rowPlaceholders: string[] = [];
-            for (const col of colNames) {
-              rowPlaceholders.push(`$${paramCounter++}`);
-              let val = row[col];
-              if (val === undefined) val = null;
-              paramValues.push(val);
+            for (const row of chunk) {
+              const rowPlaceholders: string[] = [];
+              for (const col of colNames) {
+                rowPlaceholders.push(`$${paramCounter++}`);
+                let val = row[col];
+                if (val === undefined) val = null;
+                paramValues.push(val);
+              }
+              valueClauses.push(`(${rowPlaceholders.join(', ')})`);
             }
-            valueClauses.push(`(${rowPlaceholders.join(', ')})`);
-          }
 
-          const insertSql = `INSERT INTO "${tableName}" (${quotedColNames}) VALUES\n${valueClauses.join(',\n')};`;
-          await client.query(insertSql, paramValues);
+            const insertSql = `INSERT INTO "${tableName}" (${quotedColNames}) VALUES\n${valueClauses.join(',\n')};`;
+            await client.query(insertSql, paramValues);
+          }
+          await client.query('COMMIT;');
+        } catch (txErr) {
+          await client.query('ROLLBACK;');
+          throw txErr;
         }
 
         tablesMigrated++;

@@ -1796,6 +1796,15 @@ projectsRouter.post('/projects/:id/documents', authenticate, (req: Authenticated
   if (!title?.trim() || !fileUrlOrData?.trim()) {
     return res.status(400).json({ error: 'Document title and file content/URL are required.' });
   }
+  const trimmedUrl = fileUrlOrData.trim();
+  const isSafeDocumentUri =
+    trimmedUrl.startsWith('https://') ||
+    trimmedUrl.startsWith('http://') ||
+    trimmedUrl.startsWith('/') ||
+    /^data:(image\/(png|jpeg|jpg|webp|gif)|application\/pdf);base64,/i.test(trimmedUrl);
+  if (!isSafeDocumentUri) {
+    return res.status(400).json({ error: 'Invalid or unsupported document URI scheme.' });
+  }
 
   const safeDocType = PROJECT_DOC_TYPES.includes(docType) ? docType : 'supporting_evidence';
   const isSup = Boolean(req.user && SUPERVISOR_ROLES.includes(req.user.role));

@@ -2,7 +2,10 @@ import crypto from 'node:crypto';
 import type { Request, Response, NextFunction } from 'express';
 import { db } from './db';
 
-const SESSION_SECRET = process.env.SESSION_SECRET || 'emc-360-elgeyo-marakwet-secure-key-2026';
+const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+if (!process.env.SESSION_SECRET && (process.env.NODE_ENV === 'production' || process.env.NETLIFY)) {
+  console.warn('[EMC 360 Auth] SESSION_SECRET env var is not set; using ephemeral in-memory secret. Set SESSION_SECRET in production to persist sessions across restarts.');
+}
 
 export interface UserSession {
   id: string;
@@ -138,7 +141,11 @@ export function verifyToken(token: string): string | null {
     const [b64Payload, signature] = token.split('.');
     if (!b64Payload || !signature) return null;
     const expectedSig = crypto.createHmac('sha256', SESSION_SECRET).update(b64Payload).digest('base64url');
-    if (signature !== expectedSig) return null;
+    const sigBuf = Buffer.from(signature);
+    const expectedBuf = Buffer.from(expectedSig);
+    if (sigBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(sigBuf, expectedBuf)) {
+      return null;
+    }
     const data = JSON.parse(Buffer.from(b64Payload, 'base64url').toString('utf-8'));
     if (data.exp < Date.now()) return null;
     return data.uid;

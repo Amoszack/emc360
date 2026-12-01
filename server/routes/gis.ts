@@ -4,6 +4,7 @@ import { InfrastructureDiscoveryService } from '../services/InfrastructureDiscov
 import { getDb } from '../db';
 import {
   authenticate,
+  requireRole,
   AuthenticatedRequest,
   verifyToken,
   getUserById,
@@ -90,18 +91,23 @@ router.get('/metrics', handleMetrics);
 router.get('/dashboard-summary', handleMetrics);
 
 // POST /api/gis/sync - Trigger automatic infrastructure discovery & synchronization
-router.post('/sync', (req: Request, res: Response) => {
-  try {
-    const { force, importedBy } = req.body || {};
-    const result = InfrastructureDiscoveryService.discoverAndSync({
-      force: Boolean(force),
-      importedBy: importedBy || 'Executive Governor GIS Command',
-    });
-    res.json(result);
-  } catch (error: any) {
-    res.status(500).json({ error: error.message || 'Failed to synchronize infrastructure data' });
+router.post(
+  '/sync',
+  authenticate,
+  requireRole('governor', 'deputy_governor', 'cecm', 'chief_officer', 'docket_admin', 'project_manager', 'engineer', 'field_inspector', 'sys_admin'),
+  (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const { force, importedBy } = req.body || {};
+      const result = InfrastructureDiscoveryService.discoverAndSync({
+        force: Boolean(force),
+        importedBy: importedBy || req.user?.full_name || 'Executive Governor GIS Command',
+      });
+      res.json(result);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message || 'Failed to synchronize infrastructure data' });
+    }
   }
-});
+);
 
 // GET /api/gis/sync-status - View infrastructure synchronization health and provenance
 router.get('/sync-status', (_req: Request, res: Response) => {
@@ -1672,7 +1678,11 @@ router.post('/projects/:id/locate', authenticate, (req: AuthenticatedRequest, re
 });
 
 // POST /api/gis/import/validate - Preview & validate GeoJSON or CSV before commit
-router.post('/import/validate', (req: Request, res: Response) => {
+router.post(
+  '/import/validate',
+  authenticate,
+  requireRole('governor', 'deputy_governor', 'cecm', 'chief_officer', 'docket_admin', 'project_manager', 'engineer', 'field_inspector', 'sys_admin'),
+  (req: AuthenticatedRequest, res: Response) => {
   try {
     const { content, fileType } = req.body;
     if (!content) {
@@ -1761,11 +1771,15 @@ router.post('/import/validate', (req: Request, res: Response) => {
 });
 
 // POST /api/gis/import/commit - Commit validated batch features
-router.post('/import/commit', (req: Request, res: Response) => {
-  try {
-    const { records, filename, conflictResolution } = req.body;
-    const db = getDb();
-    const importedBy = 'Authorized GIS Officer';
+router.post(
+  '/import/commit',
+  authenticate,
+  requireRole('governor', 'deputy_governor', 'cecm', 'chief_officer', 'docket_admin', 'project_manager', 'engineer', 'sys_admin'),
+  (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const { records, filename, conflictResolution } = req.body;
+      const db = getDb();
+      const importedBy = req.user?.full_name || 'Authorized GIS Officer';
 
     let count = 0;
     if (Array.isArray(records)) {
@@ -1893,6 +1907,15 @@ router.post('/features/:id/photos', authenticate, (req: AuthenticatedRequest, re
     if (!photoUrl || typeof photoUrl !== 'string') {
       return res.status(400).json({ error: 'Photo URL or image data is required' });
     }
+    const trimmedPhotoUrl = photoUrl.trim();
+    const isSafePhotoUri =
+      trimmedPhotoUrl.startsWith('https://') ||
+      trimmedPhotoUrl.startsWith('http://') ||
+      trimmedPhotoUrl.startsWith('/') ||
+      /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(trimmedPhotoUrl);
+    if (!isSafePhotoUri) {
+      return res.status(400).json({ error: 'Invalid or unsupported photo URI scheme' });
+    }
 
     const db = getDb();
     initPhotoDb();
@@ -1976,17 +1999,21 @@ router.post('/features/:id/photos', authenticate, (req: AuthenticatedRequest, re
 router.get('/tile-proxy', async (req: Request, res: Response) => {
   try {
     const tileUrl = req.query.url as string;
-    if (!tileUrl || !tileUrl.startsWith('http')) {
-      return res.status(400).send('Valid tile URL required');
+    if (!tileUrl || !tileUrl.startsWith('https://')) {
+      return res.status(400).send('Valid HTTPS tile URL required');
     }
     const parsed = new URL(tileUrl);
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password) {
+      return res.status(400).send('Invalid tile URL');
+    }
     const allowedHosts = ['cartocdn.com', 'arcgisonline.com', 'openstreetmap.fr', 'openstreetmap.org'];
-    const isAllowed = allowedHosts.some(h => parsed.hostname.endsWith(h));
+    const hostname = parsed.hostname.toLowerCase();
+    const isAllowed = allowedHosts.some(h => hostname === h || hostname.endsWith(`.${h}`));
     if (!isAllowed) {
       return res.status(403).send('Disallowed tile host');
     }
 
-    const response = await fetch(tileUrl, {
+    const response = await fetch(parsed.toString(), {
       headers: {
         'User-Agent': 'EMC-360-GIS-Cadastre/2.0 (County Government of Elgeyo-Marakwet)',
         'Accept': 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8'
@@ -1998,10 +2025,12 @@ router.get('/tile-proxy', async (req: Request, res: Response) => {
     }
 
     const contentType = response.headers.get('content-type') || 'image/png';
+    if (!contentType.startsWith('image/')) {
+      return res.status(415).send('Invalid upstream tile content type');
+    }
     const buffer = Buffer.from(await response.arrayBuffer());
 
     res.setHeader('Content-Type', contentType);
-    res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400');
     res.send(buffer);
   } catch (error: any) {
