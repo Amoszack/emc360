@@ -1,0 +1,55 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "emc-360-elgeyo-marakwet",
+  "main": "server/cloudflare/worker.ts",
+  "compatibility_date": "2024-09-23",
+  "compatibility_flags": ["nodejs_compat"],
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "emc360-hyperdrive-postgresql-pool"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "DOCUMENTS_BUCKET",
+      "bucket_name": "emc-360-documents"
+    },
+    {
+      "binding": "PHOTOS_BUCKET",
+      "bucket_name": "emc-360-infrastructure-photos"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "KV_CACHE",
+      "id": "emc-360-cache-namespace"
+    }
+  ],
+  "queues": {
+    "producers": [
+      {
+        "binding": "AUDIT_QUEUE",
+        "queue": "emc-360-audit-events"
+      }
+    ]
+  },
+  "env": {
+    "production": {
+      "vars": {
+        "ENVIRONMENT": "production",
+        "SYSTEM_NAME": "EMC 360 — Elgeyo-Marakwet County Government",
+        "COUNTY": "Elgeyo-Marakwet",
+        "VERSION": "2.12.0-pg"
+      }
+    },
+    "development": {
+      "vars": {
+        "ENVIRONMENT": "development",
+        "SYSTEM_NAME": "EMC 360 — Development Preview",
+        "COUNTY": "Elgeyo-Marakwet",
+        "VERSION": "2.12.0-dev"
+      }
+    }
+  }
+}

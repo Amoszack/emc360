@@ -1,0 +1,692 @@
+@import "tailwindcss";
+
+/* EMC 360 — Official Typography Standard matching elgeyomarakwet.go.ke (Lato, Open Sans, Roboto) */
+
+@theme {
+  --font-sans: "Lato", "Open Sans", "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "Lato", "Open Sans", "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+:root {
+  --emc-font-family: "Lato", "Open Sans", "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --emc-font-secondary: "Open Sans", "Lato", "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: var(--emc-font-family);
+  --font-mono: var(--emc-font-family);
+
+  /* Authentic & Provisional Elgeyo-Marakwet County Government Brand Tokens */
+  --emc-primary: #14532D;         /* Primary forest green */
+  --emc-primary-hover: #166534;   /* Forest green hover */
+  --emc-primary-dark: #052E16;    /* Deep forest green */
+  --emc-primary-light: #F0FDF4;   /* Pale forest tint */
+  --emc-gold: #D4A72C;            /* Gold accent */
+  --emc-gold-hover: #B88E1C;      /* Deep gold hover */
+  --emc-gold-light: #FEF9C3;      /* Gold tint */
+  --emc-ochre: #8B4513;           /* Official flag ochre / brown */
+  --emc-bg: #F3F5F4;              /* Light background */
+  --emc-surface: #FFFFFF;         /* White card & form surface */
+  --emc-text: #24332B;            /* Dark text */
+  --emc-text-muted: #52665A;      /* Muted text */
+  --emc-border: #DCE3DE;          /* Borders */
+  --emc-border-subtle: #E8ECE9;   /* Subtle divider */
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--emc-font-family);
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+
+  /* Standard Responsive Root Typography:
+     - Uses standard 14px–16px web scale so headings, body copy, and rem utilities stay crisp and well-proportioned across phones, tablets, laptops, and desktop monitors.
+  */
+  font-size: clamp(14px, 0.85rem + 0.12vw, 16px);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Progressive Form-Factor Breakpoint Tiers */
+
+/* Tier 1: Mobile Phones (320px to 480px) */
+@media screen and (max-width: 480px) {
+  html {
+    font-size: 14px;
+  }
+}
+
+/* Tier 2: Tablets (481px to 768px) */
+@media screen and (min-width: 481px) and (max-width: 768px) {
+  html {
+    font-size: 14.5px;
+  }
+}
+
+/* Tier 3: Small Desktops & Landscape Tablets (769px to 1024px) */
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+  html {
+    font-size: 15px;
+  }
+}
+
+/* Tier 4+: Laptops, Standard Desktops & Large Displays (1025px and above) */
+@media screen and (min-width: 1025px) {
+  html {
+    font-size: 16px;
+  }
+}
+
+body,
+#root {
+  font-family: var(--emc-font-family);
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+}
+
+body {
+  font-family: var(--emc-font-family);
+  background-color: var(--emc-bg);
+  color: var(--emc-text);
+  overflow-x: hidden;
+}
+
+/* Enforce elgeyomarakwet.go.ke Lato & Open Sans typography across all interactive & visual surfaces */
+@layer base {
+  body {
+    font-family: var(--emc-font-family);
+    font-weight: 400;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1 {
+    font-family: var(--emc-font-family);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  h2,
+  h3,
+  h4 {
+    font-family: var(--emc-font-family);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    line-height: 1.3;
+  }
+
+  h5,
+  h6 {
+    font-family: var(--emc-font-family);
+    font-weight: 700;
+    line-height: 1.35;
+  }
+
+  strong,
+  b {
+    font-family: var(--emc-font-secondary);
+    font-weight: 600;
+  }
+
+  button,
+  [type="button"],
+  [type="submit"],
+  [type="reset"] {
+    font-family: var(--emc-font-family);
+    font-weight: 700;
+  }
+
+  nav,
+  nav a,
+  nav button {
+    font-family: var(--emc-font-family);
+    font-weight: 400;
+  }
+
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+
+  th {
+    font-family: var(--emc-font-secondary);
+    font-weight: 600;
+  }
+
+  td {
+    font-family: var(--emc-font-family);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+body,
+button,
+input,
+textarea,
+select,
+option,
+label,
+table,
+th,
+td,
+a,
+p,
+span,
+div,
+section,
+article,
+aside,
+nav,
+header,
+footer,
+main,
+dialog,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--emc-font-family);
+}
+
+/* Ensure form controls inherit the global font. */
+button,
+input,
+textarea,
+select {
+  font-size: inherit;
+  font-family: var(--emc-font-family);
+}
+
+/* Charts and SVG-based visualizations. */
+svg text,
+svg tspan {
+  font-family: var(--emc-font-family) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Preserve consistent typography in overlays and popups. */
+[role="dialog"],
+[role="menu"],
+[role="tooltip"],
+[role="alert"] {
+  font-family: var(--emc-font-family);
+}
+
+/* Tabular numerals & technical identifiers rendered cleanly in Lato/Open Sans */
+.font-mono,
+.tabular-nums {
+  font-family: var(--emc-font-family) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Scoped Inter typography strictly for the Homepage Hero Section */
+.emc-hero-typography,
+.emc-hero-typography h1,
+.emc-hero-typography h2,
+.emc-hero-typography p,
+.emc-hero-typography span,
+.emc-hero-typography button,
+.emc-hero-typography a,
+.emc-hero-typography div {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.emc-hero-typography .tabular-nums {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Print and Official PDF / Document Output */
+@media print {
+  html,
+  body,
+  #root,
+  * {
+    font-family: var(--emc-font-family) !important;
+  }
+}
+
+@layer components {
+  .app-layout {
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100vh;
+    max-height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .workspace-frame {
+    flex: 1 1 0%;
+    min-height: 0;
+    display: flex;
+    overflow: hidden;
+    position: relative;
+    width: 100%;
+  }
+
+  .sidebar-container {
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    flex-shrink: 0;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .main-content {
+    flex: 1 1 0%;
+    min-height: 0;
+    min-width: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .main-content.main-content-immersive {
+    overflow: hidden !important;
+    padding: 0 !important;
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+/* Independent scrollbars for sidebar navigation & main content */
+.sidebar-nav::-webkit-scrollbar {
+  width: 5px;
+}
+.sidebar-nav::-webkit-scrollbar-track {
+  background: #05180D;
+}
+.sidebar-nav::-webkit-scrollbar-thumb {
+  background: #14532D;
+  border-radius: 4px;
+}
+.sidebar-nav::-webkit-scrollbar-thumb:hover {
+  background: #166534;
+}
+
+.main-content::-webkit-scrollbar {
+  width: 8px;
+}
+.main-content::-webkit-scrollbar-track {
+  background: #E8ECE9;
+}
+.main-content::-webkit-scrollbar-thumb {
+  background: #B6C4BA;
+  border-radius: 4px;
+}
+.main-content::-webkit-scrollbar-thumb:hover {
+  background: #14532D;
+}
+
+/* Hero Background Animation Utilities — Constant Motion from elgeyomarakwet.go.ke */
+@keyframes kenburns-slow {
+  0% {
+    transform: scale(1.02) translate(0, 0);
+  }
+  50% {
+    transform: scale(1.10) translate(-1.5%, -1%);
+  }
+  100% {
+    transform: scale(1.02) translate(0, 0);
+  }
+}
+
+@keyframes constant-motion-cinematic {
+  0% {
+    transform: scale(1.04) translate(0, 0);
+  }
+  25% {
+    transform: scale(1.12) translate(-1.2%, -0.8%);
+  }
+  50% {
+    transform: scale(1.08) translate(1%, -1.2%);
+  }
+  75% {
+    transform: scale(1.14) translate(-0.8%, 0.6%);
+  }
+  100% {
+    transform: scale(1.04) translate(0, 0);
+  }
+}
+
+@keyframes pulse-subtle {
+  0%, 100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.65;
+  }
+}
+
+@keyframes aurora-flow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes live-pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 0.75;
+  }
+}
+
+.animate-kenburns {
+  animation: kenburns-slow 30s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-constant-motion {
+  animation: constant-motion-cinematic 24s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-pulse-subtle {
+  animation: pulse-subtle 10s ease-in-out infinite;
+}
+
+.animate-aurora {
+  background-size: 200% 200%;
+  animation: aurora-flow 20s ease infinite;
+}
+
+.animate-live-pulse {
+  animation: live-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes hero-map-drift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(6px, -4px, 0);
+  }
+}
+
+.animate-hero-map-drift {
+  animation: hero-map-drift 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* =========================================================================
+   STATIONARY CARDS & TILES GUARANTEE (NO HOVER DISPLACEMENT OR JITTER)
+   ========================================================================= */
+/* UI cards and dashboard tiles must never lift, scale, or translate on hover.
+   Strictly exclude Leaflet map containers so GIS tiles and markers render properly. */
+.emc-card:hover,
+.stat-card:hover,
+div:not(.leaflet-container):not(.leaflet-container *)[class*="hover:-translate"]:hover,
+div:not(.leaflet-container):not(.leaflet-container *)[class*="hover:translate"]:hover,
+div:not(.leaflet-container):not(.leaflet-container *)[class*="hover:scale-"]:hover,
+[class*="group-hover:scale-"] {
+  transform: none !important;
+}
+
+/* =========================================================================
+   LEAFLET GIS MAP CONTAINER & TRANSFORM INTEGRITY
+   ========================================================================= */
+.leaflet-container {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  position: relative !important;
+  outline: none;
+  background-color: #f1f5f9;
+}
+
+.leaflet-map-pane,
+.leaflet-tile,
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-tile-container,
+.leaflet-pane > svg,
+.leaflet-pane > canvas,
+.leaflet-zoom-box,
+.leaflet-image-layer,
+.leaflet-layer {
+  position: absolute !important;
+  left: 0;
+  top: 0;
+}
+
+/* Permit hardware-accelerated transforms for map panning, zooming and markers */
+.leaflet-pane,
+.leaflet-tile-pane,
+.leaflet-overlay-pane,
+.leaflet-marker-pane,
+.leaflet-shadow-pane,
+.leaflet-popup-pane,
+.leaflet-tooltip-pane,
+.leaflet-zoom-animated,
+.leaflet-zoom-anim .leaflet-zoom-animated {
+  -webkit-transform-origin: 0 0;
+  transform-origin: 0 0;
+}
+
+.leaflet-tile {
+  visibility: inherit !important;
+  max-width: none !important;
+  max-height: none !important;
+}
+
+/* =========================================================================
+   DARK GEOSPATIAL OPERATIONS COMMAND CENTRE (.emc-gis-dark)
+   ========================================================================= */
+.emc-gis-dark .leaflet-container {
+  background-color: #050E09 !important;
+  font-family: var(--emc-font-family) !important;
+}
+
+.emc-gis-dark .leaflet-popup-content-wrapper {
+  background: rgba(6, 20, 12, 0.96);
+  color: #F1F5F9;
+  border: 1px solid #1E462D;
+  border-radius: 0.75rem;
+  box-shadow: 0 20px 35px -8px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(12px);
+}
+
+.emc-gis-dark .leaflet-popup-tip {
+  background: rgba(6, 20, 12, 0.96);
+  border: 1px solid #1E462D;
+}
+
+.emc-gis-dark .leaflet-popup-close-button {
+  color: #94A3B8 !important;
+}
+
+.emc-gis-dark .leaflet-popup-close-button:hover {
+  color: #F8FAFC !important;
+}
+
+.emc-gis-dark .leaflet-tooltip {
+  background: rgba(6, 20, 12, 0.95);
+  color: #F1F5F9;
+  border: 1px solid #235638;
+  border-radius: 0.5rem;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.6);
+  font-family: var(--emc-font-family);
+  font-weight: 500;
+}
+
+.emc-gis-dark .leaflet-tooltip-top::before {
+  border-top-color: #235638;
+}
+
+.emc-gis-dark .leaflet-tooltip-bottom::before {
+  border-bottom-color: #235638;
+}
+
+.emc-gis-dark .leaflet-tooltip-left::before {
+  border-left-color: #235638;
+}
+
+.emc-gis-dark .leaflet-tooltip-right::before {
+  border-right-color: #235638;
+}
+
+.emc-gis-dark .leaflet-control-attribution {
+  background: rgba(5, 16, 9, 0.85) !important;
+  color: #94A3B8 !important;
+  border-top: 1px solid rgba(30, 70, 45, 0.6);
+  border-left: 1px solid rgba(30, 70, 45, 0.6);
+  border-top-left-radius: 0.375rem;
+  font-size: 10px;
+  font-weight: 400;
+}
+
+.emc-gis-dark .leaflet-control-attribution a {
+  color: #D4A72C !important;
+}
+
+.emc-gis-dark .leaflet-control-scale-line {
+  background: rgba(6, 20, 12, 0.88) !important;
+  border-color: #D4A72C !important;
+  color: #E2E8F0 !important;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-shadow: none !important;
+}
+
+.emc-gis-dark .leaflet-bottom.leaflet-left {
+  bottom: 34px;
+  left: 4px;
+}
+
+/* =========================================================================
+   RESPONSIVE MEDIA QUERIES: MOBILE (320px–480px) & TABLET (481px–768px)
+   Desktop (> 768px) preserves original layout, spacing, and typography.
+   ========================================================================= */
+html,
+body,
+#root {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+@layer base {
+  img:not(.leaflet-tile):not(.leaflet-marker-icon):not(.leaflet-marker-shadow),
+  video,
+  canvas {
+    max-width: 100%;
+  }
+}
+
+.overflow-x-auto,
+.emc-table-wrap {
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+
+.emc-scroll-tabs {
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.emc-scroll-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.recharts-responsive-container,
+.recharts-wrapper {
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
+
+.main-content select,
+.main-content input,
+.main-content textarea {
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* Prevent flex/grid children from forcing horizontal expansion across nested cards and panels */
+.main-content .grid > *,
+.main-content .flex > * {
+  min-width: 0;
+}
+
+@media screen and (max-width: 480px) {
+  .main-content:not(.main-content-immersive) {
+    padding: 0.75rem !important;
+  }
+
+  .main-content table {
+    font-size: 11px;
+  }
+
+  .main-content th,
+  .main-content td {
+    padding: 0.5rem 0.625rem;
+    white-space: nowrap;
+  }
+
+  /* Touch-friendly form controls and action triggers on smartphones (320px–480px) */
+  form input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+  form select,
+  .main-content select {
+    min-height: 42px;
+    font-size: 14px;
+  }
+
+  form button[type="submit"],
+  header button {
+    min-height: 42px;
+  }
+
+  [role="dialog"] {
+    max-width: calc(100vw - 1rem) !important;
+    max-height: 92dvh;
+  }
+}
+
+@media screen and (min-width: 481px) and (max-width: 768px) {
+  .main-content:not(.main-content-immersive) {
+    padding: 1rem 1.25rem !important;
+  }
+
+  .main-content th,
+  .main-content td {
+    padding: 0.55rem 0.75rem;
+  }
+
+  form input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+  form select,
+  .main-content select {
+    min-height: 40px;
+  }
+}
+

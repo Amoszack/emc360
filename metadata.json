@@ -1,0 +1,7 @@
+{
+  "name": "EMC 360 — Elgeyo-Marakwet County Government",
+  "description": "Integrated county government management platform for Elgeyo-Marakwet County, Kenya. One County. One System. Informed Decisions. Better Services.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
+
